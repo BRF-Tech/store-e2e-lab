@@ -1,0 +1,24 @@
+# Does a process start in the second account's session at all? No build.
+name: Session probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: lab
+      - name: FreeRDP
+        shell: pwsh
+        run: |
+          choco install freerdp -y --no-progress
+          $names = 'wfreerdp.exe', 'sdl3-freerdp.exe', 'sdl-freerdp.exe'
+          $found = Get-ChildItem 'C:\Program Files\FreeRDP*', 'C:\ProgramData\chocolatey\lib\freerdp*' -Recurse -Include $names -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($found) { $found.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8 }
+      - name: A process in the session of e2e
+        shell: pwsh
+        run: ./lab/run-store-e2e-as.ps1 -Probe -StoreE2eMinutes 2 -Desktop "$env:GITHUB_WORKSPACE\lab\.github" -Cli "$env:GITHUB_WORKSPACE\lab\run-store-e2e-as.ps1" -Out "$env:GITHUB_WORKSPACE\out"
