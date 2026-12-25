@@ -103,7 +103,7 @@ jobs:
           PROBE: ${{ inputs.probe }}
         run: |
           New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\filex\bin" | Out-Null
-          ./lab/run-store-e2e-as.ps1 -Probe:($env:PROBE -eq 'true') -Desktop "$env:GITHUB_WORKSPACE\filex\desktop" -Cli "$env:GITHUB_WORKSPACE\filex\bin\filex-release-e2e.exe" -Out "$env:GITHUB_WORKSPACE\out"
+          ./lab/run-store-e2e-as.ps1 -Desktop "$env:GITHUB_WORKSPACE\filex\desktop" -Cli "$env:GITHUB_WORKSPACE\filex\bin\filex-release-e2e.exe" -Out "$env:GITHUB_WORKSPACE\out" -Probe:($env:PROBE -eq 'true')
       - name: Keep what it printed
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
