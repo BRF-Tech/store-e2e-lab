@@ -113,18 +113,6 @@ $what = if ($Probe) { "(whoami & whoami /groups & query session & tasklist /fi `
 # Interactive: the task takes the token of e2e's own session and holds no
 # password. Limited: the filtered token UAC gives an administrator, as on a
 # person's desktop - a per-user package registers without elevation.
-wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true
-Say 'old way'; query session | Out-Host
-schtasks /create /tn old-way /tr "`"$runner`"" /sc once /st 23:59 /ru e2e /rp $plain /it /f 2>&1 | Out-Host
-schtasks /run /tn old-way 2>&1 | Out-Host
-Say "schtasks /run exited $LASTEXITCODE"
-Start-Sleep -Seconds 8
-query session | Out-Host
-Say "started by the old way: $(Test-Path $started)"
-Get-WinEvent -LogName Microsoft-Windows-TaskScheduler/Operational -MaxEvents 40 -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'old-way' } | ForEach-Object { "$($_.Id) $($_.Message)" } | Out-Host
-Get-CimInstance Win32_Process -Filter "name like '%freerdp%'" | ForEach-Object { "$($_.ProcessId) $($_.Name)" } | Out-Host
-schtasks /delete /tn old-way /f | Out-Null
-Remove-Item -Force -ErrorAction SilentlyContinue $log, $exit, $started
 $task = 'filex-store-e2e'
 $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/d /c `"$runner`""
 $principal = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\e2e" -LogonType Interactive -RunLevel Limited

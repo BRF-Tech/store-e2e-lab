@@ -16,6 +16,11 @@
 # (run-store-e2e-as.ps1). No check may only warn there: green means the
 # package activated - the protocol launch, the app inside the package, the
 # toast under the package, the startup task.
+#
+# `-f probe=true` builds nothing and only says whether a process starts in the
+# second account's session (a minute): the first thing to run when the check
+# itself never started. Every action is pinned to a full commit SHA; the
+# organization lets no job start otherwise.
 name: Store e2e lab
 
 on:
@@ -25,6 +30,10 @@ on:
         description: "The filex release tag to check (v1.2.3)."
         type: string
         required: true
+      probe:
+        description: "Build nothing: only see that a process starts in the second account's session."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -56,6 +65,7 @@ jobs:
       # storeCopyDeferred): the UI, the Windows binary, the desktop app and
       # its CLI. In a folder of the job's, which the second account is given.
       - name: The UI, the Windows CLI and the desktop app
+        if: ${{ !inputs.probe }}
         shell: bash
         working-directory: filex
         env:
@@ -89,8 +99,11 @@ jobs:
           Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' | Select-Object EnableLUA, FilterAdministratorToken, ConsentPromptBehaviorAdmin | Format-List
       - name: store-e2e.mjs as a second account, in its own session
         shell: pwsh
+        env:
+          PROBE: ${{ inputs.probe }}
         run: |
-          ./lab/run-store-e2e-as.ps1 -Desktop "$env:GITHUB_WORKSPACE\filex\desktop" -Cli "$env:GITHUB_WORKSPACE\filex\bin\filex-release-e2e.exe" -Out "$env:GITHUB_WORKSPACE\out"
+          New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\filex\bin" | Out-Null
+          ./lab/run-store-e2e-as.ps1 -Probe:($env:PROBE -eq 'true') -Desktop "$env:GITHUB_WORKSPACE\filex\desktop" -Cli "$env:GITHUB_WORKSPACE\filex\bin\filex-release-e2e.exe" -Out "$env:GITHUB_WORKSPACE\out"
       - name: Keep what it printed
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
